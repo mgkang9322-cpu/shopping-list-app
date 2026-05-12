@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>쇼핑 리스트</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 16px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      width: 100%;
+      max-width: 480px;
+      padding: 32px 28px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #1a202c;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 11px 14px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+      color: #2d3748;
+    }
+
+    .input-row input:focus { border-color: #667eea; }
+
+    .input-row button {
+      padding: 11px 18px;
+      background: #667eea;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .input-row button:hover { background: #5a67d8; }
+    .input-row button:active { transform: scale(0.96); }
+
+    .summary {
+      font-size: 0.82rem;
+      color: #a0aec0;
+      margin-bottom: 14px;
+    }
+
+    .summary span { color: #667eea; font-weight: 600; }
+
+    ul { list-style: none; }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 4px;
+      border-bottom: 1px solid #f0f4f8;
+      animation: fadeIn 0.18s ease;
+    }
+
+    li:last-child { border-bottom: none; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #cbd5e0;
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, border-color 0.2s;
+      font-size: 0.75rem;
+      color: transparent;
+    }
+
+    li.done .check-btn {
+      background: #48bb78;
+      border-color: #48bb78;
+      color: #fff;
+    }
+
+    .item-text {
+      flex: 1;
+      font-size: 0.97rem;
+      color: #2d3748;
+      transition: color 0.2s;
+    }
+
+    li.done .item-text {
+      text-decoration: line-through;
+      color: #a0aec0;
+    }
+
+    .del-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #cbd5e0;
+      font-size: 1.1rem;
+      padding: 4px 6px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .del-btn:hover { color: #fc8181; background: #fff5f5; }
+
+    .empty {
+      text-align: center;
+      color: #a0aec0;
+      padding: 32px 0;
+      font-size: 0.95rem;
+    }
+
+    .clear-btn {
+      display: block;
+      width: 100%;
+      margin-top: 20px;
+      padding: 10px;
+      background: none;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      color: #a0aec0;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .clear-btn:hover { border-color: #fc8181; color: #fc8181; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🛒 쇼핑 리스트</h1>
+
+    <div class="input-row">
+      <input id="itemInput" type="text" placeholder="아이템을 입력하세요..." />
+      <button onclick="addItem()">+</button>
+    </div>
+
+    <div class="summary" id="summary"></div>
+
+    <ul id="list"></ul>
+
+    <button class="clear-btn" onclick="clearDone()">완료 항목 모두 삭제</button>
+  </div>
+
+  <script>
+    let items = JSON.parse(localStorage.getItem('shopping') || '[]');
+
+    function save() {
+      localStorage.setItem('shopping', JSON.stringify(items));
+    }
+
+    function render() {
+      const list = document.getElementById('list');
+      const summary = document.getElementById('summary');
+
+      const total = items.length;
+      const done = items.filter(i => i.done).length;
+
+      if (total === 0) {
+        list.innerHTML = '<li class="empty" style="border:none">아직 아이템이 없어요 🛍️</li>';
+        summary.innerHTML = '';
+      } else {
+        summary.innerHTML = `총 <span>${total}</span>개 · 완료 <span>${done}</span>개`;
+        list.innerHTML = items.map((item, idx) => `
+          <li class="${item.done ? 'done' : ''}" id="li-${idx}">
+            <button class="check-btn" onclick="toggle(${idx})" title="완료 토글">✓</button>
+            <span class="item-text">${escHtml(item.text)}</span>
+            <button class="del-btn" onclick="remove(${idx})" title="삭제">✕</button>
+          </li>
+        `).join('');
+      }
+    }
+
+    function escHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function addItem() {
+      const input = document.getElementById('itemInput');
+      const text = input.value.trim();
+      if (!text) return;
+      items.unshift({ text, done: false });
+      input.value = '';
+      save();
+      render();
+      input.focus();
+    }
+
+    function toggle(idx) {
+      items[idx].done = !items[idx].done;
+      save();
+      render();
+    }
+
+    function remove(idx) {
+      items.splice(idx, 1);
+      save();
+      render();
+    }
+
+    function clearDone() {
+      items = items.filter(i => !i.done);
+      save();
+      render();
+    }
+
+    document.getElementById('itemInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addItem();
+    });
+
+    render();
+  </script>
+</body>
+</html>
